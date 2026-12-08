@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ratio Ranger Adventure</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Comfortaa:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #f0f4f8; /* Very light pastel blue */
+            --primary-color: #ffffff;
+            --accent-color: #a2b9d1; /* Soft, dusty blue */
+            --secondary-accent: #6a8aaa; /* A slightly darker, calming blue */
+            --text-color: #33415c; /* Dark, soft slate blue */
+            --success-color: #84a98c; /* Muted pastel green */
+            --error-color: #e5989b; /* Soft pastel red */
+            --font-display: 'Bungee', cursive;
+            --font-body: 'Comfortaa', cursive;
+            
+            /* Spacing variables */
+            --container-padding: 25px 30px;
+            --container-radius: 25px;
+            --body-padding: 20px;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center; /* Center vertically on desktop */
+            min-height: 90vh;
+            padding: var(--body-padding);
+            box-sizing: border-box;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 450px;
+            background-color: var(--primary-color);
+            border-radius: var(--container-radius);
+            border: 2px solid #e2e8f0;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+            padding: var(--container-padding);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transition: padding 0.3s ease;
+        }
+
+        .game-header {
+            margin-bottom: 20px;
+        }
+
+        .game-title {
+            font-family: var(--font-display);
+            font-size: 2.5em;
+            color: var(--secondary-accent);
+            text-shadow: 2px 2px 0px #e2e8f0;
+            margin: 0;
+            line-height: 1.2;
+        }
+        
+        .progress-bar-container {
+            background-color: #e2e8f0;
+            border-radius: 10px;
+            height: 25px;
+            padding: 4px;
+            margin-top: 15px;
+            border: 1px solid #cbd5e1;
+            box-sizing: border-box;
+        }
+
+        .progress-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #b8c0d5, #8d99ae);
+            border-radius: 6px;
+            transition: width 0.5s ease-in-out;
+        }
+        
+        .level-indicator {
+            font-size: 0.9em;
+            margin-top: 8px;
+            letter-spacing: 1px;
+            font-weight: 700;
+            color: var(--accent-color);
+        }
+
+        .question-card {
+            background-color: #fafcff;
+            border: 1px solid #e2e8f0;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            min-height: 350px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        
+        .question-text {
+            font-size: 1.1em;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+        
+        .item-display {
+             display: flex;
+             justify-content: center;
+             align-items: center;
+             flex-wrap: wrap;
+             gap: 10px;
+             margin: 15px 0;
+             padding: 15px 10px;
+             background-color: #f0f4f8;
+             border-radius: 10px;
+             min-height: 60px;
+        }
+        
+        .item-display svg {
+            width: 40px;
+            height: 40px;
+            transition: width 0.3s ease;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-button {
+            font-family: var(--font-body);
+            font-weight: 700;
+            font-size: 1em;
+            background-color: #ffffff;
+            color: var(--secondary-accent);
+            border: 2px solid var(--accent-color);
+            border-radius: 12px;
+            padding: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+            box-sizing: border-box;
+            /* Disable text selection on mobile to prevent accidental highlighting */
+            -webkit-user-select: none;
+            user-select: none;
+            /* Remove tap highlight color */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .option-button:hover:not(:disabled) {
+            background-color: var(--accent-color);
+            color: #fff;
+            transform: translateY(-2px);
+            border-color: var(--secondary-accent);
+        }
+        
+        /* Active state for better mobile feedback */
+        .option-button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .option-button.correct {
+            background-color: var(--success-color);
+            border-color: var(--success-color);
+            color: #fff;
+        }
+        
+        .option-button.incorrect {
+            background-color: var(--error-color);
+            border-color: var(--error-color);
+            color: #fff;
+        }
+        
+        .option-button:disabled {
+            cursor: not-allowed;
+            opacity: 0.9;
+        }
+
+        .hint-card {
+            background-color: #f0f4f8;
+            border-left: 4px solid var(--accent-color);
+            border-radius: 5px;
+            padding: 12px;
+            margin-top: 20px;
+            text-align: left;
+            font-size: 0.9em;
+            line-height: 1.5;
+        }
+
+        .hint-card strong {
+            color: var(--secondary-accent);
+            font-weight: 700;
+        }
+        
+        .nav-button-container {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .nav-button {
+            font-family: var(--font-display);
+            font-size: 1.1em;
+            background-color: var(--secondary-accent);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 140px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .nav-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .nav-button:active {
+            transform: translateY(-1px);
+        }
+
+        .nav-button:disabled {
+            background-color: #ccc;
+            box-shadow: none;
+            cursor: not-allowed;
+            color: #888;
+        }
+
+        #pdfButton {
+            background-color: var(--success-color);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* --- MOBILE ADAPTIVE STYLES --- */
+        @media (max-width: 450px) {
+            body {
+                padding: 10px;
+                /* Align to top on mobile so keyboard/address bar doesn't hide content */
+                align-items: flex-start; 
+                /* Allow scroll if content is tall */
+                min-height: 100vh;
+                height: auto;
+            }
+
+            .game-container {
+                padding: 15px;
+                margin-top: 10px;
+                margin-bottom: 20px;
+                border-radius: 15px;
+            }
+
+            .game-title {
+                font-size: 1.8em;
+            }
+
+            .question-card {
+                padding: 15px;
+                min-height: auto; /* Allow height to fit content on mobile */
+            }
+
+            .question-text {
+                font-size: 1em;
+            }
+
+            .item-display svg {
+                width: 32px; /* Smaller icons to fit more on screen */
+                height: 32px;
+            }
+            
+            .item-display {
+                gap: 8px;
+            }
+
+            .option-button {
+                padding: 16px; /* Larger touch target area */
+                font-size: 1em;
+            }
+
+            .nav-button-container {
+                flex-direction: column; /* Stack buttons vertically */
+                width: 100%;
+                gap: 10px;
+            }
+
+            .nav-button {
+                width: 100%;
+                padding: 15px; /* Larger touch target */
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <div class="game-header">
+            <h1 class="game-title">Ratio Ranger</h1>
+            <div class="level-indicator" id="levelIndicator">Level 1: Getting Started</div>
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+        </div>
+
+        <div id="quizContainer">
+            <!-- Questions will be loaded here -->
+        </div>
+
+        <div class="nav-button-container">
+            <button class="nav-button hidden" id="nextButton">Next Quest</button>
+            <button class="nav-button hidden" id="resultsButton">See My Score!</button>
+            <button class="nav-button hidden" id="pdfButton">Download PDF</button>
+        </div>
+        
+         <div id="resultsScreen" class="hidden">
+            <h2 style="color: var(--secondary-accent);">Mission Complete!</h2>
+            <p id="scoreText" style="font-size: 1.2em;"></p>
+            <p>You're a true Ratio Ranger!</p>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Ratio Ranger Adventure
+         * Educational Tool for Homeschool Use
+         * Student: ____________________
+         */
+
+        const State = {
+            currentQuestionIndex: 0,
+            score: 0,
+            userAnswers: []
+        };
+
+        // DOM Elements
+        const quizContainer = document.getElementById('quizContainer');
+        const nextButton = document.getElementById('nextButton');
+        const resultsButton = document.getElementById('resultsButton');
+        const pdfButton = document.getElementById('pdfButton');
+        const resultsScreen = document.getElementById('resultsScreen');
+        const scoreText = document.getElementById('scoreText');
+        const progressBar = document.getElementById('progressBar');
+        const levelIndicator = document.getElementById('levelIndicator');
+        
+        // Asset Library (Inline SVG)
+        const robotSVG = `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4"><rect x="25" y="30" width="50" height="50" rx="5" stroke="#6a8aaa"/><circle cx="40" cy="45" r="5" fill="#a2b9d1"/><circle cx="60" cy="45" r="5" fill="#a2b9d1"/><rect x="35" y="60" width="30" height="5" fill="#6a8aaa"/><line x1="30" y1="20" x2="40" y2="30" stroke="#6a8aaa"/><line x1="70" y1="20" x2="60" y2="30" stroke="#6a8aaa"/></svg>`;
+        const alienSVG = `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4"><path d="M50,10 C25,10 20,40 50,40 C80,40 75,10 50,10 Z" stroke="#84a98c" fill="#cadfd1" fill-opacity="0.7"/><circle cx="50" cy="55" r="25" stroke="#84a98c"/><circle cx="40" cy="50" r="6" fill="#84a98c"/><circle cx="60" cy="50" r="6" fill="#84a98c"/><path d="M35 70 Q 50 80, 65 70" stroke="#84a98c"/></svg>`;
+        const spaceshipSVG = `<svg viewBox="0 0 100 100"><path d="M50 10 L20 70 H80 Z" fill="#d1d5db" stroke="#9ca3af" stroke-width="2"/><ellipse cx="50" cy="70" rx="35" ry="15" fill="#a2b9d1"/><circle cx="50" cy="40" r="10" fill="#fef9c3" stroke="#fde047"/></svg>`;
+        const starSVG = `<svg viewBox="0 0 100 100"><path d="M50 5 L61 40 L98 40 L68 62 L79 96 L50 75 L21 96 L32 62 L2 40 L39 40 Z" fill="#fde047"/></svg>`;
+
+
+        const quizData = [
+            {
+                question: "Look at the robots and aliens. What is the ratio of <strong>robots to aliens</strong>?",
+                items: `${robotSVG.repeat(3)}${alienSVG.repeat(2)}`,
+                options: ["2 : 3", "3 : 2", "3 : 5", "2 : 5"],
+                correct: "3 : 2",
+                hint: "<strong>Step 1:</strong> Count the robots. How many are there? <br><strong>Step 2:</strong> Count the aliens. How many are there? <br><strong>Step 3:</strong> The question asks for <em>robots to aliens</em>, so the robot number comes first."
+            },
+            {
+                question: "We have 5 spaceships and 4 stars. What is the ratio of <strong>stars to spaceships</strong>?",
+                items: `${spaceshipSVG.repeat(5)}${starSVG.repeat(4)}`,
+                options: ["5 to 4", "4 to 9", "9 to 4", "4 to 5"],
+                correct: "4 to 5",
+                hint: "<strong>Remember:</strong> The order is very important! The question asks for <em>stars first</em>, then spaceships."
+            },
+            {
+                question: "There are 3 robots and 2 aliens. What is the ratio of <strong>aliens to the total number of figures</strong>?",
+                items: `${robotSVG.repeat(3)}${alienSVG.repeat(2)}`,
+                options: ["2 : 3", "3 : 5", "2 : 5", "5 : 2"],
+                correct: "2 : 5",
+                hint: "<strong>Step 1:</strong> Count the aliens. <br><strong>Step 2:</strong> Find the 'total'. Add the robots and aliens together (3 + 2). <br><strong>Step 3:</strong> Write the ratio of aliens to the total."
+            },
+            {
+                question: "You see 5 spaceships and 4 stars. What is the ratio of <strong>spaceships to the whole group</strong>?",
+                items: `${spaceshipSVG.repeat(5)}${starSVG.repeat(4)}`,
+                options: ["5 : 4", "4 : 9", "5 : 9", "9 : 5"],
+                correct: "5 : 9",
+                hint: "<strong>Step 1:</strong> Count the spaceships. <br><strong>Step 2:</strong> 'The whole group' means the total. Add the spaceships and stars together. <br><strong>Step 3:</strong> Put the spaceship number first, then the total."
+            },
+            {
+                question: "If we have a ratio of <strong>1 robot : 4 stars</strong>, which group is correct?",
+                items: ``,
+                options: [
+                    `<div class="item-display">${robotSVG.repeat(1)}${starSVG.repeat(4)}</div>`, 
+                    `<div class="item-display">${robotSVG.repeat(4)}${starSVG.repeat(1)}</div>`, 
+                    `<div class="item-display">${robotSVG.repeat(1)}${starSVG.repeat(5)}</div>`
+                ],
+                correctIndex: 0,
+                hint: "<strong>Look carefully:</strong> The ratio says 1 robot must come first, followed by 4 stars. Find the picture that matches this order."
+            },
+             {
+                question: "A box has 6 aliens and 3 robots. Which of these is the correct ratio of <strong>robots to aliens</strong>?",
+                items: `${alienSVG.repeat(6)}${robotSVG.repeat(3)}`,
+                options: ["6 to 3", "3 to 6", "3 to 9", "6 to 9"],
+                correct: "3 to 6",
+                hint: "<strong>Watch the order!</strong> The question asks for robots first. Count the robots, then count the aliens, and write the numbers in that order."
+            },
+            {
+                question: "There are 4 stars and 7 aliens. What is the part-to-part ratio of <strong>stars to aliens</strong>?",
+                items: `${starSVG.repeat(4)}${alienSVG.repeat(7)}`,
+                options: ["4 : 11", "7 : 4", "4 : 7", "7 : 11"],
+                correct: "4 : 7",
+                hint: "A <strong>part-to-part</strong> ratio just compares the two groups directly. How many stars? How many aliens? Put them in the right order."
+            },
+            {
+                question: "In a group of 4 stars and 7 aliens, what is the part-to-whole ratio of <strong>aliens to all items</strong>?",
+                items: `${starSVG.repeat(4)}${alienSVG.repeat(7)}`,
+                options: ["7 : 4", "4 : 11", "11 : 7", "7 : 11"],
+                correct: "7 : 11",
+                hint: "<strong>Part-to-whole</strong> means you compare one group to the total. <br><strong>Step 1:</strong> Count the aliens. <br><strong>Step 2:</strong> Find the total by adding 4 + 7. <br><strong>Step 3:</strong> Write the ratio."
+            },
+            {
+                question: "Which of these is NOT a way to write the ratio of 3 robots to 5 spaceships?",
+                items: `${robotSVG.repeat(3)}${spaceshipSVG.repeat(5)}`,
+                options: ["3 : 5", "3 to 5", "<sup>3</sup>/<sub>5</sub>", "5 : 3"],
+                correct: "5 : 3",
+                hint: "We learned three ways to write ratios. Two of them use the numbers in the same order. One way flips them. Which one is wrong for '3 robots to 5 spaceships'?"
+            },
+            {
+                question: "In your collection, you have 2 aliens and 8 stars. What is the ratio of <strong>aliens to stars</strong>?",
+                items: `${alienSVG.repeat(2)}${starSVG.repeat(8)}`,
+                options: ["8 : 2", "2 : 8", "2 : 10", "8 : 10"],
+                correct: "2 : 8",
+                hint: "<strong>Read carefully!</strong> The question wants the number of <em>aliens first</em>, and then the number of <em>stars second</em>. Just count them and put them in the right order."
+            }
+        ];
+
+        function initGame() {
+            showQuestion();
+            setupEventListeners();
+        }
+
+        function showQuestion() {
+            quizContainer.innerHTML = '';
+            
+            if (State.currentQuestionIndex < quizData.length) {
+                const q = quizData[State.currentQuestionIndex];
+                const questionCard = document.createElement('div');
+                questionCard.className = 'question-card';
+
+                let optionsHTML = '';
+                q.options.forEach((option, index) => {
+                    const correctValue = q.correctIndex !== undefined ? q.options[q.correctIndex] : q.correct;
+                    optionsHTML += `<button class="option-button" data-index="${index}" data-correct="${option === correctValue}">${option}</button>`;
+                });
+
+                questionCard.innerHTML = `
+                    <div>
+                        <p class="question-text">${q.question}</p>
+                        ${q.items ? `<div class="item-display">${q.items}</div>` : ''}
+                        <div class="options-container">
+                            ${optionsHTML}
+                        </div>
+                    </div>
+                    <div class="hint-card">
+                        <strong>Hint:</strong> ${q.hint}
+                    </div>
+                `;
+                quizContainer.appendChild(questionCard);
+
+                const optionButtons = questionCard.querySelectorAll('.option-button');
+                optionButtons.forEach(button => {
+                    button.addEventListener('click', handleAnswerSelection);
+                });
+                
+                updateProgress();
+
+            } else {
+                showResults();
+            }
+        }
+        
+        function handleAnswerSelection(e) {
+            const selectedButton = e.currentTarget;
+            const isCorrect = selectedButton.dataset.correct === 'true';
+            const question = quizData[State.currentQuestionIndex];
+            
+            // Store answer
+            if (question.correctIndex !== undefined) {
+                State.userAnswers[State.currentQuestionIndex] = parseInt(selectedButton.dataset.index);
+            } else {
+                State.userAnswers[State.currentQuestionIndex] = selectedButton.textContent.trim();
+            }
+
+            // Visual feedback
+            if (isCorrect) {
+                selectedButton.classList.add('correct');
+                State.score++;
+            } else {
+                selectedButton.classList.add('incorrect');
+            }
+
+            // Disable all buttons
+            document.querySelectorAll('.option-button').forEach(btn => {
+                btn.disabled = true;
+                if(btn.dataset.correct === 'true') {
+                    if(!isCorrect) btn.classList.add('correct');
+                }
+            });
+
+            // Show navigation
+            if (State.currentQuestionIndex < quizData.length - 1) {
+                nextButton.classList.remove('hidden');
+            } else {
+                resultsButton.classList.remove('hidden');
+            }
+        }
+
+        function updateProgress() {
+            const progressPercentage = ((State.currentQuestionIndex) / quizData.length) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+            levelIndicator.textContent = `Quest ${State.currentQuestionIndex + 1} of ${quizData.length}`;
+        }
+        
+        function setupEventListeners() {
+            nextButton.addEventListener('click', () => {
+                State.currentQuestionIndex++;
+                showQuestion();
+                nextButton.classList.add('hidden');
+            });
+            
+            resultsButton.addEventListener('click', () => {
+                showResults();
+            });
+
+            pdfButton.addEventListener('click', generatePDF);
+        }
+
+        function showResults() {
+             quizContainer.classList.add('hidden');
+             nextButton.classList.add('hidden');
+             resultsButton.classList.add('hidden');
+             levelIndicator.textContent = "Adventure Complete!";
+             progressBar.style.width = '100%';
+
+             resultsScreen.classList.remove('hidden');
+             scoreText.textContent = `You scored ${State.score} out of ${quizData.length}!`;
+             pdfButton.classList.remove('hidden');
+        }
+
+        async function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            const studentName = "Student";
+            const currentDate = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+            
+            // Header
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(22);
+            doc.text("Ratio Ranger Adventure", 105, 20, null, null, "center");
+            
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(11);
+            doc.text(`Student: ${studentName}`, 14, 35);
+            doc.text(`Date: ${currentDate}`, 14, 42);
+            doc.text(`Final Score: ${State.score} / ${quizData.length}`, 200, 42, null, null, "right");
+            
+            doc.setLineWidth(0.5);
+            doc.line(14, 48, 200, 48);
+            
+            let yOffset = 60;
+
+            quizData.forEach((q, index) => {
+                if (yOffset > 260) {
+                    doc.addPage();
+                    yOffset = 20;
+                }
+                
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(12);
+                const questionText = doc.splitTextToSize(`Quest ${index + 1}: ${q.question.replace(/<[^>]*>?/gm, '')}`, 180);
+                doc.text(questionText, 14, yOffset);
+                yOffset += (questionText.length * 5) + 5;
+
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(11);
+                
+                const userAnswerRaw = State.userAnswers[index];
+                let userAnswerDisplay = userAnswerRaw;
+                const correctAnswerText = q.correct || q.options[q.correctIndex].replace(/<[^>]*>?/gm, '').trim();
+
+                let isUserCorrect = false;
+
+                if (q.correctIndex !== undefined) {
+                    // For image/indexed questions, compare indices
+                    isUserCorrect = userAnswerRaw === q.correctIndex;
+                    if (typeof userAnswerRaw === 'number') {
+                        userAnswerDisplay = `Option ${userAnswerRaw + 1}`;
+                    } else {
+                        userAnswerDisplay = "Not Answered";
+                    }
+                } else {
+                    // For text questions, compare strings
+                    isUserCorrect = userAnswerRaw === q.correct;
+                    if(userAnswerRaw === undefined) userAnswerDisplay = "Not Answered";
+                }
+
+                const userAnswerText = `Your Answer: ${userAnswerDisplay}`;
+                doc.text(userAnswerText, 20, yOffset);
+                
+                const userAnswerTextWidth = doc.getTextWidth(userAnswerText);
+                const resultTextX = 20 + userAnswerTextWidth + 2;
+
+                if (isUserCorrect) {
+                    doc.setTextColor(0, 100, 0); // Dark Green
+                    doc.text("(Correct!)", resultTextX, yOffset);
+                } else {
+                    doc.setTextColor(220, 20, 60); // Crimson Red
+                    doc.text("(Incorrect)", resultTextX, yOffset);
+                }
+                doc.setTextColor(0, 0, 0); // Reset color
+                yOffset += 7;
+                
+                doc.text(`Correct Answer: ${correctAnswerText}`, 20, yOffset);
+                yOffset += 12;
+            });
+
+            doc.save(`Ratio_Ranger_Assignment_${studentName.replace(' ', '_')}.pdf`);
+        }
+
+        // Initialize
+        initGame();
+    </script>
+</body>
+</html>
